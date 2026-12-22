@@ -16,6 +16,7 @@ from .app_notes import with_app_notes
 from .authorizer import YOU_MOVED, Authorizer
 from .confirmation import Confirmations
 from .early_speech import STARTED
+from .opening import FEWEST_CALLS, look_code
 from .driver import NO_TASK, Driver, Driving
 from .foreground import Foreground, Shower
 from .gate import Gate
@@ -31,6 +32,7 @@ from .task_outcome import TaskOutcome
 from .textedit_save import TextEditSave
 from .run import CALL_ENDED, Run, sends_input
 
+FRONT_WITHIN_S = 0.3  # the most that a task waits for the name of the app in front
 BRAIN_PRIVATE = "Private mode is on, so the Qwen brain stopped. Run the task again: your own model runs it."
 
 log = logging.getLogger(__name__)
@@ -262,12 +264,29 @@ class Session:
         early = command.fields.get("early") is True and expect_more is not None
         if early:
             await self._halt()  # before the agent is told: ending a run clears what it was listening to
-            text = STARTED + text
+            text = FEWEST_CALLS + STARTED + text
         if expect_more is not None:
             expect_more(command.text if early else None)
+        if early:
+            await self._look_first()
         request = with_preamble(self._mode, _with_notes(command, text, self._scope), command.text)
         await self._begin(command.task, self._scope.instructions(request), self._agent, pictures=_shows_pictures(command),
                           save=TextEditSave.requested(self._mode, command.text))
+
+    async def _look_first(self) -> None:
+        """Names the app in front to an agent that looks before it asks a model, when the task may see that app."""
+        look_first = getattr(self._agent, "look_first", None)
+        if look_first is None:
+            return
+        try:
+            app = await asyncio.wait_for(asyncio.to_thread(self._front_app), FRONT_WITHIN_S)
+        except TimeoutError:
+            app = None  # the task goes on without: a stop or a pause waits behind this
+        look_first(app if app is not None and self._scope.refusal(look_code(app)) is None else None)
+
+    def _front_app(self) -> str | None:
+        front = None if self._foreground is None else self._foreground.front()
+        return None if front is None else self._foreground.name(front)
 
     def _ends_sentence(self, command: Command) -> bool:
         """Whether this is the whole of the sentence that began the task, from voice; the agent's sentence is then marked
@@ -276,7 +295,7 @@ class Session:
         said = any(task == command.task and text == command.text.strip() for task, text, _ in self._voice_steers)
         if speech is None or not said:
             return False
-        speech.ended = True
+        speech.ended = command.text
         return True
 
     def _steer(self, command: Command) -> bool:
@@ -285,7 +304,9 @@ class Session:
         instruction = self._scope.instructions(_with_notes(command, command.text, self._scope))
         whole = self._ends_sentence(command)
         if self._arbiter.signal(new_instruction(instruction)):
-            self._confirmations.withdraw()
+            goes_on = getattr(self._agent, "goes_on", None)
+            if goes_on is None or self._confirmations.waiting or not goes_on():
+                self._confirmations.withdraw()
             self._authorize.outcome = self._outcome(command.text)
             self._authorize.save = TextEditSave.requested(self._mode, command.text)
             if whole:
