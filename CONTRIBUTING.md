@@ -38,6 +38,10 @@ overlay's packages into `node_modules`, then opens the overlay with a scripted a
 key and clicks nothing. To run the real agent, start without `--demo` and add a key:
 [Quick start](README.md#quick-start).
 
+The bridge is installed with the extras `dev`, `mcp` and `live`, as continuous integration installs it; the tests
+that use `websockets` need `live`. Existing setups made before `live` was added: run
+`uv pip install --python bridge/.venv -e "bridge[live]"`.
+
 Setup runs again at the next `scripts/start.sh` after a change raises `SETUP_VERSION` in it, such as a new driver
 patch: it applies the patches again and rebuilds the driver's native helper. On macOS you may then have to grant the
 helper Accessibility and Screen Recording again.
