@@ -86,7 +86,9 @@ Settings → Appearance: **Top pill** (default), **Menu bar popover** (opens und
 While a task runs you see it one of two ways, in whichever of those places:
 
 - **Pill** (default): one steady line with the current step. It never changes width or jumps.
-- **Panel**: the whole task. Every step with a tick, the full answer, earlier turns, and a box to follow up.
+- **Panel**: the whole task. Every step with a tick, the full answer, earlier turns, and a box to follow up. When the
+  task ends, open the panel or click the mic to say the follow-up. A line under the box says whether dictation
+  is listening.
 
 <table>
   <tr>
@@ -106,4 +108,4 @@ The box grows with your request. **Enter** runs it and **Shift+Enter** starts a 
 
 **History** opens your finished tasks inside the panel. Click one to see its whole request and its result. **Edit and
 run again** puts the request back in the box and turns dictation off, so that it does not replace the request. Turn it
-on again with the microphone button. Cloud voice stays on, and a task you say to it still starts.
+on again with the microphone button: it listens once the box has no text you typed or put back. Cloud voice stays on, and a task you say to it still starts.
