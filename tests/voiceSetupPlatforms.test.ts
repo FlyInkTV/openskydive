@@ -97,6 +97,19 @@ describe("on linux, where Cloud voice has no audio device yet", () => {
     expect(asked).not.toContain("voice_models");
   });
 
+  it("saves no Cloud voice choice, since none starts there", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe(): void {} });
+    await open("bar");
+    await expect.poll(() => asked).toContain("bar_listening");
+    await emit("shortcut", "toggle");
+    await expect.poll(() => button("Voice")).toBeDefined();
+    button("Voice")?.click();
+    document.querySelector<HTMLButtonElement>("[data-source=qwen]")?.click();
+    document.querySelector<HTMLButtonElement>("[data-part=cloud-switch]")?.click();
+    await expect.poll(() => asked).toContain("send_command");
+    expect(asked).not.toContain("keep_voice_on");
+  });
+
   it("offers no Cloud voice setup in the bar's Voice list", async () => {
     vi.stubGlobal("ResizeObserver", class { observe(): void {} });
     await open("bar");
@@ -179,4 +192,20 @@ it.each(["windows", "mac"])("on %s, starts the voice left on with its ticked pic
   button("Voice")?.click();
   (document.querySelector("[data-part=cloud-screen-idle]") as HTMLInputElement).click();
   await expect.poll(() => args("keep_voice_pictures")).toEqual([{ source: "qwen", pictures: { task: true, idle: false } }]);
+});
+
+it.each(["windows", "mac"])("on %s, opens in the mode picked before a restart, and saves the next one", async (platform) => {
+  vi.stubGlobal("ResizeObserver", class { observe(): void {} });
+  const saved: unknown[] = [];
+  const asked: string[] = [];
+  app(platform, asked, (command, args) => {
+    if (command === "keep_mode") saved.push(args);
+    return command === "get_settings" ? { model: MODEL, micOn: false, defaultView: "pill", privateMode: false, privateApp: null, mode: "dry" } : undefined;
+  });
+  await open("bar");
+  await expect.poll(() => asked).toContain("bar_listening");
+  await emit("shortcut", "toggle");
+  await expect.poll(() => button("Dry run")?.getAttribute("aria-pressed")).toBe("true");
+  button("Guide")?.click();
+  await expect.poll(() => saved).toEqual([{ mode: "guide" }]);
 });

@@ -67,12 +67,11 @@ type VoiceSettings = Partial<Pick<Settings, "voiceApprovals" | "voicePictures">>
 
 /** What the overlay starts with: the stored settings, or its own defaults in the browser preview, which has none. */
 export function preferencesIn(
-  settings: (Pick<Settings, "micOn" | "defaultView" | "privateMode" | "privateApp"> & VoiceSettings) | null,
-  /** Settings had the old "Work in the background" switch on: the overlay starts in Background mode, this once. */
-  startInBackground = false,
+  settings: (Pick<Settings, "micOn" | "defaultView" | "privateMode" | "privateApp"> & VoiceSettings & Partial<Pick<Settings, "mode">>) | null,
 ): Preferences {
-  const mode: Preferences = startInBackground ? { mode: "background" } : {};
-  return settings === null ? mode : { micOn: settings.micOn, ...chosenIn(settings), ...mode };
+  if (settings === null) return {};
+  const { micOn, mode = "act" } = settings;
+  return { micOn, mode, ...chosenIn(settings) };
 }
 
 /** The overlay's part of the settings, which can change while it is open. */
@@ -166,8 +165,8 @@ export interface OverlayState {
   voiceSound: boolean;
   /** The picture boxes ticked for each provider. */
   voicePictures: Partial<Record<VoiceEar, VoicePictures>>;
-  /** Why the last choice about cloud voice could not be saved; "" when it was. */
-  voiceUnsaved: string;
+  /** Why the last choice about the mode or cloud voice could not be saved; "" when it was. */
+  unsaved: string;
   /** The task whose events are accepted. `null` means none is live. */
   task: string | null;
   /** What the person asked for. */
@@ -268,11 +267,11 @@ export interface LiveVoice {
 
 export const LIVE_VOICE_OFF: LiveVoice = { listening: false, on: false, connected: false, spentUsd: 0, note: "" };
 
-/** What the person chose about cloud voice, which outlives a session. */
+/** What the person chose about cloud voice, which outlives a session, and whether a choice was saved. */
 type VoiceChoice =
   | { type: "ui/toggleVoiceSound" }
   | { type: "ui/keepPictures"; provider: VoiceEar; pictures: VoicePictures }
-  | { type: "ui/voiceUnsaved"; reason: string };
+  | { type: "ui/unsaved"; reason: string };
 
 export type UiAction =
   | { type: "ui/open" }
@@ -326,7 +325,7 @@ export function initialState(preferences: Preferences = {}): OverlayState {
     voiceApprovals: true,
     voiceSound: true,
     voicePictures: {},
-    voiceUnsaved: "",
+    unsaved: "",
     task: null,
     request: "",
     followUp: false,
@@ -605,8 +604,8 @@ function reduceVoiceChoice(state: OverlayState, action: VoiceChoice): OverlaySta
       return { ...state, voiceSound: !state.voiceSound };
     case "ui/keepPictures":
       return { ...state, voicePictures: { ...state.voicePictures, [action.provider]: action.pictures } };
-    case "ui/voiceUnsaved":
-      return { ...state, voiceUnsaved: action.reason };
+    case "ui/unsaved":
+      return { ...state, unsaved: action.reason };
   }
 }
 
