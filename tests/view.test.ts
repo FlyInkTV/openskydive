@@ -2740,10 +2740,11 @@ describe("the Voice drawer", () => {
     expect(text("[data-part=voice-local] p")).toBe(words);
   });
 
-  it("asks again about the screen after every session, also one that failed to start", () => {
-    for (const during of [voiceOn, { type: "ui/openingVoice", provider: "gemini" } as OverlayInput]) {
+  it("asks again for the GPT-Live preview after every session, also one that failed to start", () => {
+    const talking = { ...voiceOn, voice_provider: "gpt-live" } as OverlayInput;
+    for (const during of [talking, { type: "ui/openingVoice", provider: "gpt-live" } as OverlayInput]) {
       show(state(open));
-      (root.querySelector("[data-source=gemini]") as HTMLButtonElement).click();
+      (root.querySelector("[data-source=gpt-live]") as HTMLButtonElement).click();
       part("cloud-screen-idle").click();
       show(state([...open, during]));
       expect((part("cloud-screen-idle") as HTMLInputElement).checked).toBe(true);
@@ -2758,7 +2759,7 @@ describe("the Voice drawer", () => {
     expect(part("cloud-switch").hidden).toBe(true);
     (root.querySelector("[data-source=qwen]") as HTMLButtonElement).click();
     expect(part("voice-local").hidden).toBe(true);
-    expect(text("[data-part=voice-billing]")).toBe("Billed to your DashScope key. Speak over a reply to interrupt. Silent screen tasks are unavailable.");
+    expect(text("[data-part=voice-billing]")).toBe("Left on, it listens whenever you open the bar. Billed to your DashScope key. Speak over a reply to interrupt. Silent screen tasks are unavailable.");
     expect(text("[data-part=cloud-switch]")).toBe("Turn on cloud voice");
   });
 
@@ -2782,6 +2783,12 @@ describe("the Voice drawer", () => {
     expect(intents).toEqual([{ type: "toggleLiveVoice" }]);
   });
 
+  it("says when a choice could not be saved, also with the drawer closed", () => {
+    show({ ...state([{ type: "ui/open" }]), voiceUnsaved: "The disk is full" });
+    expect(part("voice-drawer").hidden).toBe(true);
+    expect([part("cloud-status").hidden, text("[data-part=cloud-note]")]).toEqual([false, "Your choice was not saved: The disk is full"]);
+  });
+
   it("shows why cloud voice went off, without a button to turn it off again", () => {
     show(state([{ type: "ui/open" }, voiceOn, { ...voiceOn, on: false, connected: false, reason: "No key" }]));
     expect(text("[data-part=cloud-note]")).toBe("No key");
@@ -2799,7 +2806,8 @@ describe("the Voice drawer", () => {
     expect(text("[data-part=cloud-switch]")).toBe("Turn off cloud voice");
     show(state(open));
     part("cloud-screen-task").click();
-    show(state([...open, voiceOn]));
+    const { provider, pictures } = intents.at(-1) as Extract<Intent, { type: "keepPictures" }>;
+    show(state([...open, { type: "ui/keepPictures", provider, pictures }, voiceOn]));
     expect((part("cloud-screen-task") as HTMLInputElement).checked).toBe(true);
   });
 
