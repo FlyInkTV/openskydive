@@ -30,7 +30,8 @@ This page describes what openSkydive sends, to whom, and what it keeps on your c
 
   OpenRouter passes a request on to a company that runs the model you chose. For the default, `qwen/qwen4-35b-a3b`, openSkydive names
   the companies to try first (PrimeIntellect, Inworld, DeepInfra). `OPENSKYDIVE_HOSTS` names others, or `default` none.
-- **Early start** (on by default with Cloud voice; `OPENSKYDIVE_EARLY_START=0` turns it off) sends your task model the words
+- **Early start** (off by default; **Settings → Privacy and safety → Start while I am still speaking (experimental)** turns it
+  on for Cloud voice, and `OPENSKYDIVE_EARLY_START=1` for a bridge run without the app) sends your task model the words
   of a sentence while you still say it, from its first three words on, when no task runs. This includes words meant for
   somebody else in the room: whether they were a request is decided only at the end of the sentence. On macOS, and on
   Windows with a realtime task model, the bridge also reads the window in front at once and names that app to the model. The window's text goes to the model only after
@@ -68,12 +69,12 @@ This page describes what openSkydive sends, to whom, and what it keeps on your c
   picture switches of Cloud voice do not limit these screenshots. A typed task opens the session too, without microphone
   audio. Only your own speech can start, change, stop or approve a task: the bridge refuses these calls when they come
   from a turn about the screen. The actions stop at `OPENSKYDIVE_BRAIN_CAP_USD`, and the voice has the hourly limit
-  described below. Early start works here too: Google gets the names of the running apps with your
+  described below. With early start on, Google gets the names of the running apps with your
   first words, and the text and picture of the window in front only after the sentence proved to be a request. Up to 35
-  seconds of the sentence you are saying are kept in memory.
-  When it ends, Google gets the text that your computer's recognizer heard. The audio is sent a second time only when
+  seconds of the sentence you are saying are then kept in memory.
+  When a sentence that started a task early ends, Google gets the text that your computer's recognizer heard. The audio is sent a second time only when
   that recognizer heard nothing, or when the sentence has an amount, an account or a number of three or more digits. If
-  Google returns no transcript of such a sentence, the task pauses, reads the number back and waits for your yes.
+  Google returns no transcript of a sentence with such a number, the task pauses, reads the number back and waits for your yes.
 - **Local Qwen4 with a short prompt** (experimental) is off by default, and there is no switch for it in the app: a
   bridge is started with `OPENSKYDIVE_BRAIN=qwen4-local`. It sends the request, window text and screenshots to the
   model server at `OPENSKYDIVE_API_BASE`, and only an address on this computer is accepted. Cloud voice, when it is on,
