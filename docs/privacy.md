@@ -11,6 +11,10 @@ This page describes what openSkydive sends, to whom, and what it keeps on your c
   agent works in. In [Private mode](private-mode.md), only steps that pass the check run. Those steps read
   screenshots and accessibility text from the one app you share. Code written to get past the check is not covered; see
   [what Private mode does not guarantee](private-mode.md#what-private-mode-does-not-guarantee). With Ollama or LM Studio, model calls stay on your computer.
+  Outside Private mode, a task's first request also carries the names of the apps running then (each with its other
+  names and its number of open windows, not their window titles), and, when the request names one app, that app's
+  accessibility text, read before the model asks for it. On macOS, with Cloud voice, a closed app a spoken request
+  names may be opened for that read (`OPENSKYDIVE_OPEN_FIRST=0` turns this off).
   Only the provider you select gets these requests, at the address below, with the key from the variable named beside it:
 
   | Provider | Address | Key |
@@ -142,8 +146,8 @@ openSkydive's own files are in its application data, a folder named `dev.thinkfl
   setting off deletes the file. Quitting leaves it, with a token that no longer works.
   `OPENSKYDIVE_MCP_FILE` names another place for it. `live-voice-spend.jsonl` and, unless `OPENSKYDIVE_RUN_LOGS` names a
   folder, `runs` then go to the same folder as that file.
-- **Run logs** of the agent stay on your computer: one JSONL file per task, the latest 20, in the `runs` folder of
-  openSkydive's application data (`~/Library/Application Support/dev.thinkflowlab.openskydive/runs` on macOS). They hold timings, step kinds and what paused or resumed the task (your mouse or keyboard, a button, your voice), not your task, window titles, trees or code; typed
+- **Run logs** of the agent stay on your computer: one JSONL file per task, kept 7 days (at most 2000), in the `runs` folder of
+  openSkydive's application data (`~/Library/Application Support/dev.thinkflowlab.openskydive/runs` on macOS). They hold timings, step kinds, what paused or resumed the task (your mouse or keyboard, a button, your voice), the model's id, token counts and generation ids, not your task, window titles, trees or code; typed
   text only by its length. `OPENSKYDIVE_RUN_LOGS=off` turns them off, and a folder name there moves them.
 - **The driver's own log** is a second log, kept apart from the run logs, and it also stays on your computer. The
   computer-use driver writes one JSONL file per session to `.computer-use/logs` in your user folder
