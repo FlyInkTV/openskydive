@@ -690,11 +690,17 @@ function phaseLine(state: OverlayState): PillLine {
     case "done":
       return { title: firstLine(state.message), meta: "", tag: "", buttons: [FOLLOW_UP, DISMISS] };
     case "failed":
-      return { title: firstLine(state.message), meta: state.detail, tag: "", buttons: [RETRY, EXPAND, DISMISS] };
+      return { title: firstLine(state.message), meta: state.detail, tag: "", buttons: failedButtons(state) };
     case "stopped":
-      return { title: state.message, meta: "", tag: "", buttons: [DISMISS] };
+      return { title: state.message, meta: "", tag: "", buttons: stoppedButtons(state) };
   }
 }
+
+/** Private mode fails a request before any task starts: there is nothing to follow up. */
+const failedButtons = (state: OverlayState): ButtonSpec[] => [RETRY, state.task === null ? EXPAND : FOLLOW_UP, DISMISS];
+
+/** Another agent's stopped task keeps no turns, so only the person's own can be followed up. */
+const stoppedButtons = (state: OverlayState): ButtonSpec[] => (state.turns.length > 0 ? [FOLLOW_UP, DISMISS] : [DISMISS]);
 
 const ENDED: readonly Phase[] = ["done", "failed", "stopped"];
 
@@ -774,7 +780,7 @@ export function steerNote(state: OverlayState): string {
 
 function placeholder(state: OverlayState, voice: boolean, listening: boolean): string {
   if (isRunning(state.phase)) return takesSteering(state) ? "Change course: type and press Enter" : "Working…";
-  if (state.phase !== "prompt") return listening ? "Say or type a follow-up" : "Follow up";
+  if (state.phase !== "prompt" || state.turns.length > 0) return listening ? "Say or type a follow-up" : "Follow up";
   if (!voice) return "Type what to do (voice is not available here)";
   if (!state.micOn) return "Type what to do (mic is off, click the mic to turn it on)";
   return listening ? "Say or type what to do" : "Type what to do";

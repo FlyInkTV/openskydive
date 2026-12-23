@@ -2349,12 +2349,33 @@ describe("how a task ended", () => {
     expect(intents).toEqual([{ type: "retry" }]);
   });
 
-  it("says Stopped in a neutral pill with only Dismiss", () => {
+  it("offers a follow-up by name after a failure", () => {
+    show(state([...started, failed]));
+    button("Follow up").click();
+    expect(intents).toEqual([{ type: "open" }]);
+  });
+
+  it("offers no follow-up where Private mode held the request back: no task ran", () => {
+    show({ ...state([...started, failed]), task: null });
+    expect([...pill().querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Retry", "Expand", "Dismiss"]);
+  });
+
+  it("offers no follow-up to another agent's stopped task, whose words are not kept", () => {
+    show(state([{ type: "ui/open" }, { type: "ui/submit", task: "t1", text: "Export the ledger", at: 0, fromAgent: true }, { type: "ui/stop" }]));
+    expect([...pill().querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Dismiss"]);
+  });
+
+  it("asks for a follow-up in the prompt opened after a stop", () => {
+    show(state([...started, { type: "ui/stop" }, { type: "ui/open" }]));
+    expect(root.querySelector("textarea")?.placeholder).toMatch(/follow.up/i);
+  });
+
+  it("says Stopped in a neutral pill with Follow up and Dismiss", () => {
     show(state([...started, { type: "ui/stop" }]));
     expect(pill().dataset).toMatchObject({ outcome: "stopped", fresh: "true" });
     expect(text("[data-part=title]")).toBe("Stopped");
     expect(root.querySelector(".dot")?.getAttribute("data-tone")).toBe("grey");
-    expect([...pill().querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Dismiss"]);
+    expect([...pill().querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Follow up", "Dismiss"]);
   });
 
   it("marks the panel's result the same way when the panel is open", () => {
